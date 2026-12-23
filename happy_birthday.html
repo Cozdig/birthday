@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>С Днём Рождения, мама!</title>
+  <style>
+    :root {
+      --canvas-bg: #f6efe2;
+      --grid-line: rgba(168, 146, 118, 0.22);
+      --wood-outer: #8c5a32;
+      --wood-inner: #b87e4b;
+      --ink: #3a281c;
+      --muted: #6e5544;
+      --accent: #c93b4b;
+      --accent-hover: #a82b39;
+      --gold: #d99b26;
+      --card-bg: rgba(255, 251, 244, 0.92);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background-color: var(--canvas-bg);
+      /* Текстура канвы Aida */
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+        radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.55), rgba(224, 207, 182, 0.45));
+      background-size: 16px 16px, 16px 16px, 100% 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 14px 48px;
+      overflow-x: hidden;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Шапка в стиле вышитого баннера */
+    .header-card {
+      width: 100%;
+      background: var(--card-bg);
+      border: 3px dashed var(--accent);
+      border-radius: 20px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(84, 54, 30, 0.12);
+      position: relative;
+    }
+
+    .header-badge {
+      display: inline-block;
+      background: #fbe4e6;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(201, 59, 75, 0.25);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 5vw, 38px);
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    /* Пяльцы с анимированной вышивкой */
+    .hoop-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hoop {
+      position: relative;
+      padding: 16px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--wood-inner), var(--wood-outer));
+      box-shadow:
+        0 14px 32px rgba(62, 37, 18, 0.28),
+        inset 0 2px 4px rgba(255, 255, 255, 0.35),
+        inset 0 -4px 8px rgba(45, 24, 10, 0.45);
+    }
+
+    /* Винтик пялец сверху */
+    .hoop-screw {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 36px;
+      height: 16px;
+      background: linear-gradient(180deg, #d4af37, #9e7b18);
+      border-radius: 6px;
+      border: 2px solid #6e520a;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+      z-index: 2;
+    }
+
+    .hoop-inner {
+      width: min(330px, 78vw);
+      height: min(330px, 78vw);
+      border-radius: 50%;
+      overflow: hidden;
+      background-color: #fbf6ec;
+      background-image:
+        linear-gradient(to right, rgba(160, 138, 110, 0.2) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(160, 138, 110, 0.2) 1px, transparent 1px);
+      background-size: 12px 12px;
+      box-shadow: inset 0 6px 18px rgba(58, 40, 28, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    #stitchCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(201, 59, 75, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #efe3d0;
+      color: var(--ink);
+      border: 1px solid rgba(110, 85, 68, 0.25);
+    }
+
+    .btn-secondary:hover {
+      background: #e5d5bc;
+    }
+
+    .wish-status {
+      font-size: 14px;
+      color: var(--muted);
+      min-height: 20px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* Текст поздравления */
+    .message-card {
+      width: 100%;
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 26px 24px;
+      box-shadow: 0 10px 28px rgba(84, 54, 30, 0.1);
+      border: 2px solid rgba(140, 90, 50, 0.22);
+      position: relative;
+    }
+
+    .message-card::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1.5px dashed rgba(140, 90, 50, 0.35);
+      border-radius: 14px;
+      pointer-events: none;
+    }
+
+    .message-text {
+      font-size: 17px;
+      line-height: 1.65;
+      margin: 0 0 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .ps-box {
+      position: relative;
+      z-index: 1;
+      background: #fff5df;
+      border-left: 4px solid var(--gold);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 15.5px;
+      line-height: 1.55;
+      color: #4a3520;
+    }
+
+    .ps-box strong {
+      color: #a66d08;
+    }
+
+    /* Мини-редактор вышивки */
+    .sandbox-card {
+      width: 100%;
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 22px 20px;
+      box-shadow: 0 10px 28px rgba(84, 54, 30, 0.1);
+      border: 2px solid rgba(140, 90, 50, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .sandbox-title {
+      margin: 0;
+      font-size: 19px;
+      text-align: center;
+    }
+
+    .sandbox-sub {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .palette {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .swatch.active {
+      transform: scale(1.18);
+      outline: 2.5px solid var(--ink);
+    }
+
+    .swatch-eraser {
+      background: #fff;
+      color: var(--ink);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .stitch-board {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 1px;
+      background: rgba(160, 138, 110, 0.3);
+      padding: 1px;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 448px;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      background: #fcf8f0;
+      position: relative;
+      cursor: crosshair;
+    }
+
+    .cell svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    footer {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="container">
+    <header class="header-card">
+      <div class="header-badge">Специальная вышивка ко Дню Рождения</div>
+      <h1>С Днём Рождения, <span>мама</span>!</h1>
+    </header>
+
+    <section class="hoop-wrapper">
+      <div class="hoop" title="Нажми на тортик, чтобы задуть свечи">
+        <div class="hoop-screw"></div>
+        <div class="hoop-inner" id="hoopClickable">
+          <canvas id="stitchCanvas" width="336" height="336"></canvas>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="blowBtn">Задуть свечи</button>
+        <button class="btn btn-secondary" id="replayBtn">Вышить заново</button>
+      </div>
+      <div class="wish-status" id="wishStatus">Дождись конца вышивки и загадай желание</div>
+    </section>
+
+    <section class="message-card">
+      <p class="message-text">
+        Мам, поздравляю тебя с Днём Рождения! ❤️<br /><br />
+        Я тебя очень сильно люблю и хочу, чтобы ты всегда знала: <strong>я всегда рядом с тобой</strong>, даже когда меня нет дома. Спасибо тебе за всё тепло, заботу и терпение, которые ты вкладываешь в каждый день.
+      </p>
+      <div class="ps-box">
+        <strong>P.S. Про кухню (очень важное признание):</strong><br />
+        Я правда люблю всё, что ты готовишь! Просто некоторые ингредиенты мне не нравятся, и с этим ничего не поделать
+      </div>
+    </section>
+
+    <section class="sandbox-card">
+      <h2 class="sandbox-title">Мини-канва для настроения</h2>
+      <p class="sandbox-sub">Выбирай цвет нитки и рисуй крестиками прямо тут:</p>
+      <div class="palette" id="palette"></div>
+      <div class="stitch-board" id="stitchBoard"></div>
+      <button class="btn btn-secondary" id="clearBoardBtn">Очистить канву</button>
+    </section>
+
+    <footer>Сделано с любовью, без единого узелка на изнанке ❤️</footer>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. АНИМИРОВАННАЯ ВЫШИВКА ТОРТА В ПЯЛЬЦАХ
+    // ==========================================
+    const stitchCanvas = document.getElementById('stitchCanvas');
+    const ctx = stitchCanvas.getContext('2d');
+    const blowBtn = document.getElementById('blowBtn');
+    const replayBtn = document.getElementById('replayBtn');
+    const wishStatus = document.getElementById('wishStatus');
+    const hoopClickable = document.getElementById('hoopClickable');
+
+    // Сетка 28x28 клеток (336 / 12 = 28)
+    const GRID = 28;
+    const CELL = stitchCanvas.width / GRID;
+
+    // Цветовая палитра "ниток"
+    const THREADS = {
+      R: '#d63447', // красный (клубника / сердце)
+      P: '#f48fb1', // розовый крем
+      W: '#fffdf9', // белая глазурь
+      C: '#d98a4e', // бисквит
+      D: '#8c4f2b', // шоколадный корж / подставка
+      B: '#4fc3f7', // голубые свечки
+      G: '#43a047', // зелёные листики
+      Y: '#ffb300'  // золотой
+    };
+
+    // Пиксель-арт: торт со свечками + маленькое сердечко сверху
+    // 28 символов в строке, 28 строк
+    const PATTERN = [
+      '............................',
+      '............................',
+      '.............RR.RR..........',
+      '............RRRRRRR.........',
+      '............RRRRRRR.........',
+      '.............RRRRR..........',
+      '..............RRR...........',
+      '...............R............',
+      '............................',
+      '........B.....B.....B.......',
+      '........B.....B.....B.......',
+      '........B.....B.....B.......',
+      '.......WWWWWWWWWWWWWWW......',
+      '......WPPWWWWPPWWWWPPWW.....',
+      '......PPPPPPPPPPPPPPPPP.....',
+      '......CCCCCCCCCCCCCCCCC.....',
+      '......CRRCCRRCCRRCCRRCC.....',
+      '......CCCCCCCCCCCCCCCCC.....',
+      '.....WWWWWWWWWWWWWWWWWWW....',
+      '.....WPPWWWPPRRPPWWWPPCW....',
+      '.....DDDDDDDDDDDDDDDDDDD....',
+      '.....DDDDDDDDDDDDDDDDDDD....',
+      '....GGGGGGGGGGGGGGGGGGGGG...',
+      '........YYYYYYYYYYYYY.......',
+      '...........YYYYYYY..........',
+      '.........YYYYYYYYYYY........',
+      '............................',
+      '............................'
+    ];
+
+    // Позиции фитильков/огоньков (координаты клеток над свечками B)
+    const FLAMES = [
+      { x: 8, y: 8 },
+      { x: 14, y: 8 },
+      { x: 20, y: 8 }
+    ];
+
+    let stitches = [];
+    let currentIndex = 0;
+    let stitchTimer = null;
+    let candlesLit = true;
+    let stitchDone = false;
+    let flameTick = 0;
+
+    function buildStitches() {
+      stitches = [];
+      for (let y = 0; y < GRID; y++) {
+        const row = PATTERN[y];
+        for (let x = 0; x < GRID; x++) {
+          const ch = row[x];
+          if (ch && ch !== '.' && THREADS[ch]) {
+            stitches.push({ x, y, color: THREADS[ch] });
+          }
+        }
+      }
+    }
+
+    function drawCrossStitch(x, y, color) {
+      const px = x * CELL;
+      const py = y * CELL;
+      const pad = 2;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 2.6;
+
+      // Тень под ниткой для объёма
+      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+      ctx.beginPath();
+      ctx.moveTo(px + pad, py + pad + 1);
+      ctx.lineTo(px + CELL - pad, py + CELL - pad + 1);
+      ctx.moveTo(px + CELL - pad, py + pad + 1);
+      ctx.lineTo(px + pad, py + CELL - pad + 1);
+      ctx.stroke();
+
+      // Первый стежок \
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(px + pad, py + pad);
+      ctx.lineTo(px + CELL - pad, py + CELL - pad);
+      ctx.stroke();
+
+      // Второй стежок /
+      ctx.beginPath();
+      ctx.moveTo(px + CELL - pad, py + pad);
+      ctx.lineTo(px + pad, py + CELL - pad);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawFlame(cellX, cellY, tick, offset) {
+      const cx = (cellX + 0.5) * CELL;
+      const cy = (cellY + 0.55) * CELL;
+      const sway = Math.sin(tick * 0.14 + offset) * 1.4;
+
+      ctx.save();
+      // Свечение
+      const grad = ctx.createRadialGradient(cx + sway, cy, 1, cx, cy, 12);
+      grad.addColorStop(0, 'rgba(255, 230, 100, 0.9)');
+      grad.addColorStop(1, 'rgba(255, 140, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx + sway, cy, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Внешнее пламя
+      ctx.fillStyle = '#ff9100';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + 5);
+      ctx.quadraticCurveTo(cx - 5, cy, cx + sway, cy - 8);
+      ctx.quadraticCurveTo(cx + 5, cy, cx, cy + 5);
+      ctx.fill();
+
+      // Сердцевина
+      ctx.fillStyle = '#fff59d';
+      ctx.beginPath();
+      ctx.arc(cx + sway * 0.4, cy + 1, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function renderFrame() {
+      ctx.clearRect(0, 0, stitchCanvas.width, stitchCanvas.height);
+
+      for (let i = 0; i < currentIndex; i++) {
+        const s = stitches[i];
+        drawCrossStitch(s.x, s.y, s.color);
+      }
+
+      if (stitchDone && candlesLit) {
+        flameTick++;
+        FLAMES.forEach((f, idx) => drawFlame(f.x, f.y, flameTick, idx * 2));
+      }
+
+      requestAnimationFrame(renderFrame);
+    }
+
+    function startStitching() {
+      if (stitchTimer) clearInterval(stitchTimer);
+      currentIndex = 0;
+      stitchDone = false;
+      candlesLit = true;
+      blowBtn.disabled = false;
+      blowBtn.textContent = 'Задуть свечи';
+      wishStatus.textContent = 'Вышиваем тортик…';
+
+      stitchTimer = setInterval(() => {
+        // Рисуем по 3 крестика за тик, чтобы было живо, но недолго
+        currentIndex = Math.min(currentIndex + 3, stitches.length);
+        if (currentIndex >= stitches.length) {
+          clearInterval(stitchTimer);
+          stitchDone = true;
+          wishStatus.textContent = 'Готово! Загадай желание и жми «Задуть свечи»';
+        }
+      }, 28);
+    }
+
+    function blowCandles() {
+      if (!stitchDone) {
+        // Если нажали раньше — сразу довышиваем
+        clearInterval(stitchTimer);
+        currentIndex = stitches.length;
+        stitchDone = true;
+      }
+      if (!candlesLit) return;
+      candlesLit = false;
+      blowBtn.textContent = 'Желание загадано!';
+      wishStatus.textContent = 'Пусть всё сбудется, мам! ❤️';
+      launchConfetti();
+    }
+
+    blowBtn.addEventListener('click', blowCandles);
+    hoopClickable.addEventListener('click', blowCandles);
+    replayBtn.addEventListener('click', startStitching);
+
+    buildStitches();
+    startStitching();
+    requestAnimationFrame(renderFrame);
+
+    // ==========================================
+    // 2. КОНФЕТТИ ИЗ РАЗНОЦВЕТНЫХ КРЕСТИКОВ
+    // ==========================================
+    const confCanvas = document.getElementById('confettiCanvas');
+    const cctx = confCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiActive = false;
+
+    function resizeConfetti() {
+      confCanvas.width = window.innerWidth;
+      confCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti() {
+      const colors = ['#d63447', '#ffb300', '#4fc3f7', '#43a047', '#f48fb1', '#ab47bc'];
+      for (let i = 0; i < 110; i++) {
+        confettiPieces.push({
+          x: Math.random() * confCanvas.width,
+          y: -20 - Math.random() * 140,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4,
+          size: 7 + Math.random() * 6,
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 0.14,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+      if (!confettiActive) {
+        confettiActive = true;
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      cctx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+      confettiPieces = confettiPieces.filter((p) => p.y < confCanvas.height + 30);
+
+      for (const p of confettiPieces) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+
+        cctx.save();
+        cctx.translate(p.x, p.y);
+        cctx.rotate(p.rot);
+        cctx.strokeStyle = p.color;
+        cctx.lineWidth = 3;
+        cctx.lineCap = 'round';
+        cctx.beginPath();
+        cctx.moveTo(-p.size / 2, -p.size / 2);
+        cctx.lineTo(p.size / 2, p.size / 2);
+        cctx.moveTo(p.size / 2, -p.size / 2);
+        cctx.lineTo(-p.size / 2, p.size / 2);
+        cctx.stroke();
+        cctx.restore();
+      }
+
+      if (confettiPieces.length > 0) {
+        requestAnimationFrame(animateConfetti);
+      } else {
+        confettiActive = false;
+        cctx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+      }
+    }
+
+    // ==========================================
+    // 3. МИНИ-КАНВА ДЛЯ ВЫШИВКИ СВОИМИ РУКАМИ
+    // ==========================================
+    const paletteEl = document.getElementById('palette');
+    const boardEl = document.getElementById('stitchBoard');
+    const clearBoardBtn = document.getElementById('clearBoardBtn');
+
+    const PALETTE_COLORS = ['#d63447', '#f06292', '#ffb300', '#43a047', '#1e88e5', '#8e24aa', '#5d4037'];
+    let selectedColor = PALETTE_COLORS[0];
+    let isDrawing = false;
+
+    PALETTE_COLORS.forEach((col, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'swatch' + (idx === 0 ? ' active' : '');
+      btn.style.background = col;
+      btn.title = 'Выбрать цвет нитки';
+      btn.addEventListener('click', () => {
+        selectedColor = col;
+        document.querySelectorAll('.swatch').forEach((s) => s.classList.remove('active'));
+        btn.classList.add('active');
+      });
+      paletteEl.appendChild(btn);
+    });
+
+    // Ластик
+    const eraser = document.createElement('button');
+    eraser.className = 'swatch swatch-eraser';
+    eraser.textContent = '✕';
+    eraser.title = 'Распороть крестик';
+    eraser.addEventListener('click', () => {
+      selectedColor = null;
+      document.querySelectorAll('.swatch').forEach((s) => s.classList.remove('active'));
+      eraser.classList.add('active');
+    });
+    paletteEl.appendChild(eraser);
+
+    function paintCell(cell) {
+      if (!cell || !cell.classList.contains('cell')) return;
+      if (!selectedColor) {
+        cell.innerHTML = '';
+        return;
+      }
+      cell.innerHTML = `
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <line x1="3" y1="3" x2="17" y2="17" stroke="${selectedColor}" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="17" y1="3" x2="3" y2="17" stroke="${selectedColor}" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    // 16 x 10 клеток
+    const COLS = 16;
+    const ROWS = 10;
+    const cells = [];
+
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        isDrawing = true;
+        paintCell(cell);
+      });
+      cell.addEventListener('pointerenter', () => {
+        if (isDrawing) paintCell(cell);
+      });
+      boardEl.appendChild(cell);
+      cells.push(cell);
+    }
+
+    // Поддержка рисования пальцем на телефоне
+    boardEl.addEventListener('pointermove', (e) => {
+      if (!isDrawing) return;
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const cell = target ? target.closest('.cell') : null;
+      if (cell) paintCell(cell);
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDrawing = false;
+    });
+
+    clearBoardBtn.addEventListener('click', () => {
+      cells.forEach((c) => (c.innerHTML = ''));
+    });
+
+    // Нарисуем маленькое стартовое сердечко в центре мини-канвы
+    const starterHeart = [
+      [6,3],[7,3],[9,3],[10,3],
+      [5,4],[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],
+      [5,5],[6,5],[7,5],[8,5],[9,5],[10,5],[11,5],
+      [6,6],[7,6],[8,6],[9,6],[10,6],
+      [7,7],[8,7],[9,7],
+      [8,8]
+    ];
+    starterHeart.forEach(([x, y]) => paintCell(cells[y * COLS + x]));
+  </script>
+</body>
+</html>
